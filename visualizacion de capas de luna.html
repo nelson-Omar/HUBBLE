@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zoning of areas</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background-color: #f4f4f4;
+      padding: 20px;
+      background-image: url(moon.jpg);
+      background-size: 1500px;
+    }
+    .model-container {
+      display: flex;
+      justify-content: center;
+      gap: 50px;
+      margin-top: 40px;
+    }
+    svg {
+      width: 200px;
+      height: 200px;
+      cursor: pointer;
+    }
+    text {
+      font-size: 12px;
+      fill: white;
+      font-weight: bold;
+      pointer-events: none;
+    }
+    h1 {
+      color: white;
+    }
+    .controls {
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .control-group {
+      background: white;
+      padding: 10px;
+      border-radius: 6px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+      min-width: 150px;
+    }
+    .control-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    select {
+      width: 100%;
+      padding: 5px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background-color: #4FC3F7;
+      color: white;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Area planning</h1>
+
+  <div class="model-container">
+    <!-- Modelo 1 -->
+    <svg viewBox="0 0 200 200" id="model1">
+      <path id="m1-0" d="M100,100 L100,0 A100,100 0 0,1 200,100 Z" />
+      <path id="m1-1" d="M100,100 L200,100 A100,100 0 0,1 100,200 Z" />
+      <path id="m1-2" d="M100,100 L100,200 A100,100 0 0,1 0,100 Z" />
+      <path id="m1-3" d="M100,100 L0,100 A100,100 0 0,1 100,0 Z" />
+
+      <text id="m1-text-0" x="150" y="40">-</text>
+      <text id="m1-text-1" x="150" y="160">-</text>
+      <text id="m1-text-2" x="40" y="160">-</text>
+      <text id="m1-text-3" x="40" y="40">-</text>
+    </svg>
+
+    <!-- Modelo 2 -->
+    <svg viewBox="0 0 200 200" id="model2">
+      <path id="m2-0" d="M100,100 L100,0 A100,100 0 0,1 200,100 Z" />
+      <path id="m2-1" d="M100,100 L200,100 A100,100 0 0,1 100,200 Z" />
+      <path id="m2-2" d="M100,100 L100,200 A100,100 0 0,1 0,100 Z" />
+      <path id="m2-3" d="M100,100 L0,100 A100,100 0 0,1 100,0 Z" />
+
+      <text id="m2-text-0" x="150" y="40">-</text>
+      <text id="m2-text-1" x="150" y="160">-</text>
+      <text id="m2-text-2" x="40" y="160">-</text>
+      <text id="m2-text-3" x="40" y="40">-</text>
+    </svg>
+  </div>
+  <br>
+  <div class="controls" id="controls"></div>
+
+  <button id="sendBtn">Send</button>
+
+  <script>
+    // Categorías y colores
+    const categoryColors = {
+      Hygiene: '#4FC3F7',
+      Rest: '#A1887F',
+      Exercise: '#81C784',
+      Kitchen: '#FFB74D',
+      Work: '#DC5C25',
+      Hydroponic_crops_o_Hydroponics: '#24C10B',
+    };
+
+    const categories = Object.keys(categoryColors);
+
+    const state = {
+      model1: ['Hygiene', 'Rest', 'Exercise', 'Kitchen'],
+      model2: ['Hygiene', 'Rest', 'Exercise', 'Kitchen']
+    };
+
+    const controlsContainer = document.getElementById('controls');
+
+    function createControls() {
+      ['model1', 'model2'].forEach(modelId => {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'control-group';
+        groupDiv.innerHTML = `<h3>${modelId.toUpperCase()}</h3>`;
+
+        state[modelId].forEach((category, i) => {
+          const label = document.createElement('label');
+          label.textContent = `Zone ${i+1}:`;
+
+          const select = document.createElement('select');
+          categories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat;
+            option.textContent = cat;
+            if (cat === category) option.selected = true;
+            select.appendChild(option);
+          });
+
+          select.addEventListener('change', () => {
+            state[modelId][i] = select.value;
+            updateModel(modelId);
+          });
+
+          groupDiv.appendChild(label);
+          groupDiv.appendChild(select);
+        });
+
+        controlsContainer.appendChild(groupDiv);
+      });
+    }
+
+    function updateModel(modelId) {
+      const modelPaths = document.querySelectorAll(`#${modelId} path`);
+      const modelTexts = document.querySelectorAll(`#${modelId} text`);
+
+      state[modelId].forEach((cat, i) => {
+        const color = categoryColors[cat];
+        modelPaths[i].setAttribute('fill', color);
+        modelPaths[i].setAttribute('data-label', cat);
+        modelTexts[i].textContent = cat;
+      });
+    }
+
+    function sendData() {
+      // Convertir el estado a query params
+      const params = new URLSearchParams();
+      params.set('model1', state.model1.join(','));
+      params.set('model2', state.model2.join(','));
+
+      // Redirigir a resultado-luna.html con parámetros
+      window.location.href = `resultado-luna.html?${params.toString()}`;
+    }
+
+    createControls();
+    updateModel('model1');
+    updateModel('model2');
+
+    document.getElementById('sendBtn').addEventListener('click', sendData);
+  </script>
+
+</body>
+</html>
